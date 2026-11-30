@@ -380,9 +380,12 @@ export default function StudentList() {
                                         <button onClick={() => handleExportPDF(student)} className="btn btn-outline" style={{ padding: '0.25rem 0.5rem' }} title="Download PDF Full"><FileText size={16} /></button>
                                         <button onClick={() => openDetailModal(student)} className="btn btn-outline" style={{ padding: '0.25rem 0.5rem' }} title="Detail"><Eye size={16} /></button>
                                         <button onClick={() => openEditModal(student)} className="btn btn-outline" style={{ padding: '0.25rem 0.5rem' }} title="Edit"><Edit size={16} /></button>
-                                        <button onClick={() => {
+                                        <a href={(() => {
                                             const phone = student.form_data?.parent_phone || student.form_data?.phone || student.form_data?.no_hp || student.profiles?.phone || student.phone || '';
                                             const password = student.form_data?.initial_password || '(Sesuai saat pendaftaran)';
+                                            if (!phone) return '#';
+                                            let formatted = phone.replace(/\D/g, '');
+                                            if (formatted.startsWith('0')) formatted = '62' + formatted.substring(1);
                                             const msg = `Yth. Bapak/Ibu Calon Wali Murid,
 
 Sehubungan dengan proses Seleksi Penerimaan Murid Baru (SPMB) di SMPIT Ibnu Sina Nunukan, bersama ini kami informasikan akses akun pribadi untuk memantau proses pendaftaran Ananda.
@@ -402,8 +405,15 @@ Demikian informasi ini kami sampaikan. Semoga Ananda diberikan kemudahan dalam s
 Jazakumullah khairan katsiran.
 
 Hormat kami, Panitia SPMB SMPIT Ibnu Sina Nunukan`;
-                                            sendWhatsApp(phone, msg);
-                                        }} className="btn btn-outline" style={{ padding: '0.25rem 0.5rem', color: '#25D366', borderColor: '#25D366' }} title="Kirim Akun WA"><MessageCircle size={16} /></button>
+                                            return `https://wa.me/${formatted}?text=${encodeURIComponent(msg)}`;
+                                        })()}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            onClick={(e) => {
+                                                const phone = student.form_data?.parent_phone || student.form_data?.phone || student.form_data?.no_hp || student.profiles?.phone || student.phone || '';
+                                                if (!phone) { e.preventDefault(); toast.error('Nomor WhatsApp tidak tersedia'); }
+                                            }}
+                                            className="btn btn-outline" style={{ padding: '0.25rem 0.5rem', color: '#25D366', borderColor: '#25D366', display: 'inline-flex', alignItems: 'center' }} title="Kirim Akun WA"><MessageCircle size={16} /></a>
                                         <button onClick={() => handleDelete(student.id)} className="btn btn-outline" style={{ padding: '0.25rem 0.5rem', color: 'var(--error)', borderColor: 'var(--error)' }} title="Hapus"><Trash2 size={16} /></button>
                                     </div>
                                 </td>
