@@ -18,7 +18,7 @@ export default function SystemSettings() {
     const fetchData = async () => {
         try {
             // Fetch Dates & Bank Info
-            const { data: settings } = await supabase.from('school_settings').select('id, registration_start_date, registration_end_date, announcement_date, bank_name, bank_account_number, bank_account_holder, registration_fee, fullday_description, boarding_description, online_description, offline_description, offline_message, header_bg_color, header_text_color, header_font_family, header_font_size, header_blur, header_font_weight, header_letter_spacing, header_bg_opacity, google_maps_url, offline_images, smart_doc_label, smart_doc_description, allow_fullday_ikhwan, allow_fullday_akhwat, allow_boarding_ikhwan, allow_boarding_akhwat, hide_program_in_dashboard').maybeSingle();
+            const { data: settings } = await supabase.from('school_settings').select('id, registration_start_date, registration_end_date, announcement_date, bank_name, bank_account_number, bank_account_holder, registration_fee, fullday_description, boarding_description, online_description, offline_description, offline_message, header_bg_color, header_text_color, header_font_family, header_font_size, header_blur, header_font_weight, header_letter_spacing, header_bg_opacity, google_maps_url, offline_images, smart_doc_label, smart_doc_description, allow_fullday_ikhwan, allow_fullday_akhwat, allow_boarding_ikhwan, allow_boarding_akhwat, hide_program_in_dashboard, wa_template_akun, wa_template_konfirmasi').maybeSingle();
             if (settings) {
                 // Format dates for input type="datetime-local"
                 const format = (d) => d ? new Date(d).toISOString().slice(0, 16) : '';
@@ -87,7 +87,9 @@ export default function SystemSettings() {
                     allow_fullday_akhwat: dates.allow_fullday_akhwat,
                     allow_boarding_ikhwan: dates.allow_boarding_ikhwan,
                     allow_boarding_akhwat: dates.allow_boarding_akhwat,
-                    hide_program_in_dashboard: dates.hide_program_in_dashboard
+                    hide_program_in_dashboard: dates.hide_program_in_dashboard,
+                    wa_template_akun: dates.wa_template_akun,
+                    wa_template_konfirmasi: dates.wa_template_konfirmasi
                 })
                 .eq('id', dates.id);
 
@@ -659,6 +661,53 @@ export default function SystemSettings() {
                 <div style={{ marginTop: '1rem', display: 'flex', justifyContent: 'flex-end' }}>
                     <button onClick={saveDates} className="btn btn-primary" disabled={savingDates}>
                         <Save size={18} /> Simpan Keterangan
+                    </button>
+                </div>
+            </div>
+
+            {/* Template Pesan WhatsApp */}
+            <div className="card" style={{ marginBottom: '2rem' }}>
+                <h3 style={{ marginBottom: '1.5rem' }}>📱 Template Pesan WhatsApp</h3>
+
+                {/* Template Kirim Akun ke Siswa */}
+                <div style={{ marginBottom: '1.5rem' }}>
+                    <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 600 }}>
+                        Template Kirim Akun Login ke Wali Murid
+                    </label>
+                    <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginBottom: '0.5rem' }}>
+                        Variabel yang bisa digunakan: <code>{'{{nama_siswa}}'}</code>, <code>{'{{email}}'}</code>, <code>{'{{password}}'}</code>, <code>{'{{url_login}}'}</code>
+                    </p>
+                    <textarea
+                        name="wa_template_akun"
+                        value={dates.wa_template_akun || ''}
+                        onChange={handleDateChange}
+                        rows={10}
+                        style={{ width: '100%', padding: '0.75rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)', fontFamily: 'monospace', fontSize: '0.875rem', resize: 'vertical' }}
+                        placeholder="Yth. Bapak/Ibu Calon Wali Murid, ..."
+                    />
+                </div>
+
+                {/* Template Konfirmasi ke Admin */}
+                <div style={{ marginBottom: '1rem' }}>
+                    <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 600 }}>
+                        Template Pesan Konfirmasi Pendaftaran ke Admin
+                    </label>
+                    <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginBottom: '0.5rem' }}>
+                        Variabel yang bisa digunakan: <code>{'{{nama_siswa}}'}</code>, <code>{'{{email}}'}</code>, <code>{'{{no_hp}}'}</code>
+                    </p>
+                    <textarea
+                        name="wa_template_konfirmasi"
+                        value={dates.wa_template_konfirmasi || ''}
+                        onChange={handleDateChange}
+                        rows={8}
+                        style={{ width: '100%', padding: '0.75rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)', fontFamily: 'monospace', fontSize: '0.875rem', resize: 'vertical' }}
+                        placeholder="Halo Admin SPMB, ..."
+                    />
+                </div>
+
+                <div style={{ marginTop: '1rem', display: 'flex', justifyContent: 'flex-end' }}>
+                    <button onClick={saveDates} className="btn btn-primary" disabled={savingDates}>
+                        <Save size={18} /> Simpan Template WA
                     </button>
                 </div>
             </div>

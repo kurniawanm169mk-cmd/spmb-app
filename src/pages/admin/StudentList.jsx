@@ -19,10 +19,26 @@ export default function StudentList() {
     const [signedUrl, setSignedUrl] = useState(null);
     const [docUrls, setDocUrls] = useState({});
     const [exportLoading, setExportLoading] = useState(false);
+    const [waTemplates, setWaTemplates] = useState({ akun: '', konfirmasi: '' });
 
     useEffect(() => {
         fetchStudents();
+        fetchWaTemplates();
     }, []);
+
+    const fetchWaTemplates = async () => {
+        try {
+            const { data } = await supabase.from('school_settings').select('wa_template_akun, wa_template_konfirmasi').maybeSingle();
+            if (data) {
+                setWaTemplates({
+                    akun: data.wa_template_akun || '',
+                    konfirmasi: data.wa_template_konfirmasi || ''
+                });
+            }
+        } catch (err) {
+            console.error('Error fetching WA templates:', err);
+        }
+    };
 
     const fetchStudents = async () => {
         try {
@@ -386,7 +402,7 @@ export default function StudentList() {
                                             if (!phone) return '#';
                                             let formatted = phone.replace(/\D/g, '');
                                             if (formatted.startsWith('0')) formatted = '62' + formatted.substring(1);
-                                            const msg = `Yth. Bapak/Ibu Calon Wali Murid,
+                                            const defaultMsg = `Yth. Bapak/Ibu Calon Wali Murid,
 
 Sehubungan dengan proses Seleksi Penerimaan Murid Baru (SPMB) di SMPIT Ibnu Sina Nunukan, bersama ini kami informasikan akses akun pribadi untuk memantau proses pendaftaran Ananda.
 
@@ -405,7 +421,14 @@ Demikian informasi ini kami sampaikan. Semoga Ananda diberikan kemudahan dalam s
 Jazakumullah khairan katsiran.
 
 Hormat kami, Panitia SPMB SMPIT Ibnu Sina Nunukan`;
-                                            return `https://wa.me/${formatted}?text=${encodeURIComponent(msg)}`;
+                                            const templateMsg = waTemplates.akun
+                                                ? waTemplates.akun
+                                                    .replace(/\{\{nama_siswa\}\}/g, student.profiles?.full_name || '')
+                                                    .replace(/\{\{email\}\}/g, student.profiles?.email || '')
+                                                    .replace(/\{\{password\}\}/g, password)
+                                                    .replace(/\{\{url_login\}\}/g, `${window.location.origin}/login`)
+                                                : defaultMsg;
+                                            return `https://wa.me/${formatted}?text=${encodeURIComponent(templateMsg)}`;
                                         })()}
                                             target="_blank"
                                             rel="noopener noreferrer"
