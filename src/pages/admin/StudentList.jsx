@@ -138,13 +138,13 @@ export default function StudentList() {
 
     const sendWhatsApp = (phone, message) => {
         if (!phone) {
-            toast.success('Nomor telepon tidak tersedia');
+            toast.error('Nomor WhatsApp tidak tersedia di data siswa');
             return;
         }
         let formatted = phone.replace(/\D/g, '');
         if (formatted.startsWith('0')) formatted = '62' + formatted.substring(1);
         const url = `https://wa.me/${formatted}?text=${encodeURIComponent(message)}`;
-        window.open(url, '_blank');
+        window.open(url, '_blank', 'noopener,noreferrer');
     };
 
     const handleDelete = async (id) => {
@@ -381,7 +381,7 @@ export default function StudentList() {
                                         <button onClick={() => openDetailModal(student)} className="btn btn-outline" style={{ padding: '0.25rem 0.5rem' }} title="Detail"><Eye size={16} /></button>
                                         <button onClick={() => openEditModal(student)} className="btn btn-outline" style={{ padding: '0.25rem 0.5rem' }} title="Edit"><Edit size={16} /></button>
                                         <button onClick={() => {
-                                            const phone = student.form_data?.parent_phone || '';
+                                            const phone = student.form_data?.parent_phone || student.form_data?.phone || student.form_data?.no_hp || student.profiles?.phone || student.phone || '';
                                             const password = student.form_data?.initial_password || '(Sesuai saat pendaftaran)';
                                             const msg = `Yth. Bapak/Ibu Calon Wali Murid,
 
