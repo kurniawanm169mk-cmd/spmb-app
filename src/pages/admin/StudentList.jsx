@@ -15,7 +15,10 @@ export default function StudentList() {
     const [searchQuery, setSearchQuery] = useState('');
     const [selectedStudent, setSelectedStudent] = useState(null); // For modal
     const [modalType, setModalType] = useState(null); // 'detail', 'add', 'edit'
-    const [studentForm, setStudentForm] = useState({ full_name: '', email: '', phone: '', password: '' });
+    const [studentForm, setStudentForm] = useState({ full_name: '', email: '', phone: '', password: '', boarding_type: 'Fullday' });
+    const [editFormData, setEditFormData] = useState({});
+    const [formConfigFields, setFormConfigFields] = useState([]);
+    const [uploadingDocType, setUploadingDocType] = useState(null);
     const [signedUrl, setSignedUrl] = useState(null);
     const [docUrls, setDocUrls] = useState({});
     const [exportLoading, setExportLoading] = useState(false);
@@ -24,7 +27,17 @@ export default function StudentList() {
     useEffect(() => {
         fetchStudents();
         fetchWaTemplates();
+        fetchFormConfig();
     }, []);
+
+    const fetchFormConfig = async () => {
+        try {
+            const { data } = await supabase.from('form_config').select('*').order('order_index');
+            if (data) setFormConfigFields(data);
+        } catch (err) {
+            console.error('Error fetching form config:', err);
+        }
+    };
 
     const fetchWaTemplates = async () => {
         try {
@@ -183,19 +196,107 @@ export default function StudentList() {
         e.preventDefault();
         try {
             await supabase.from('profiles').update({ full_name: studentForm.full_name }).eq('id', selectedStudent.user_id);
-            const newFormData = { ...selectedStudent.form_data, parent_phone: studentForm.phone };
-            await supabase.from('registrations').update({ form_data: newFormData }).eq('id', selectedStudent.id);
+            const newFormData = {
+                ...selectedStudent.form_data,
+                ...editFormData,
+                parent_phone: studentForm.phone
+            };
+            const { error } = await supabase
+                .from('registrations')
+                .update({
+                    form_data: newFormData,
+                    boarding_type: studentForm.boarding_type || 'Fullday'
+                })
+                .eq('id', selectedStudent.id);
+            if (error) throw error;
             toast.success('Data berhasil diupdate!');
             fetchStudents();
             setModalType(null);
         } catch (err) {
             console.error(err);
-            toast.error('Gagal update data.');
+            toast.error('Gagal update data: ' + err.message);
+        }
+    };
+
+    const handleAdminUploadDoc = async (docType, file) => {
+        if (!file || !selectedStudent) return;
+        setUploadingDocType(docType);
+        try {
+            const fileExt = file.name.split('.').pop();
+            const filePath = `${selectedStudent.user_id}/${docType}_${Date.now()}.${fileExt}`;
+
+            const { error: uploadError } = await supabase.storage
+                .from('private-docs')
+                .upload(filePath, file, { upsert: true });
+            if (uploadError) throw uploadError;
+
+            const existingDoc = (selectedStudent.documents || []).find(d => d.document_type === docType);
+            if (existingDoc) {
+                const { error: dbErr } = await supabase
+                    .from('documents')
+                    .update({ file_url: filePath, uploaded_at: new Date().toISOString() })
+                    .eq('id', existingDoc.id);
+                if (dbErr) throw dbErr;
+            } else {
+                const { error: dbErr } = await supabase
+                    .from('documents')
+                    .insert([{
+                        registration_id: selectedStudent.id,
+                        document_type: docType,
+                        file_url: filePath,
+                        uploaded_at: new Date().toISOString()
+                    }]);
+                if (dbErr) throw dbErr;
+            }
+
+            toast.success(`Berkas ${docType.toUpperCase()} berhasil diperbarui!`);
+            await fetchStudents();
+            // Refresh selectedStudent documents in modal
+            const { data: updatedDocs } = await supabase
+                .from('documents')
+                .select('*')
+                .eq('registration_id', selectedStudent.id);
+            setSelectedStudent(prev => ({ ...prev, documents: updatedDocs || prev.documents }));
+        } catch (err) {
+            console.error('Admin upload doc error:', err);
+            toast.error('Gagal mengupload berkas: ' + err.message);
+        } finally {
+            setUploadingDocType(null);
+        }
+    };
+
+    const handleAdminUploadPayment = async (file) => {
+        if (!file || !selectedStudent) return;
+        setUploadingDocType('payment_proof');
+        try {
+            const fileExt = file.name.split('.').pop();
+            const filePath = `${selectedStudent.user_id}/${selectedStudent.id}_payment_proof_${Date.now()}.${fileExt}`;
+
+            const { error: uploadError } = await supabase.storage
+                .from('private-docs')
+                .upload(filePath, file, { upsert: true });
+            if (uploadError) throw uploadError;
+
+            const { error: updateErr } = await supabase
+                .from('registrations')
+                .update({ payment_proof_url: filePath })
+                .eq('id', selectedStudent.id);
+            if (updateErr) throw updateErr;
+
+            toast.success('Bukti pembayaran berhasil diperbarui!');
+            setSelectedStudent(prev => ({ ...prev, payment_proof_url: filePath }));
+            fetchStudents();
+        } catch (err) {
+            console.error('Admin upload payment error:', err);
+            toast.error('Gagal mengupload bukti pembayaran: ' + err.message);
+        } finally {
+            setUploadingDocType(null);
         }
     };
 
     const openAddModal = () => {
-        setStudentForm({ full_name: '', email: '', phone: '', password: '' });
+        setStudentForm({ full_name: '', email: '', phone: '', password: '', boarding_type: 'Fullday' });
+        setEditFormData({});
         setModalType('add');
     };
 
@@ -205,8 +306,10 @@ export default function StudentList() {
             full_name: student.profiles?.full_name || '',
             email: student.profiles?.email || '',
             phone: student.form_data?.parent_phone || '',
-            password: ''
+            password: '',
+            boarding_type: student.boarding_type || 'Fullday'
         });
+        setEditFormData({ ...(student.form_data || {}) });
         setModalType('edit');
     };
 
@@ -452,9 +555,9 @@ Hormat kami, Panitia SPMB SMPIT Ibnu Sina Nunukan`;
             </div>
 
             {(modalType === 'add' || modalType === 'edit') && (
-                <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100 }}>
-                    <div className="card" style={{ maxWidth: '500px', width: '90%' }}>
-                        <h3 style={{ marginBottom: '1rem' }}>{modalType === 'add' ? 'Tambah Siswa' : 'Edit Siswa'}</h3>
+                <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100, padding: '1rem' }}>
+                    <div className="card" style={{ maxWidth: '650px', width: '100%', maxHeight: '90vh', overflowY: 'auto' }}>
+                        <h3 style={{ marginBottom: '1rem' }}>{modalType === 'add' ? 'Tambah Siswa' : 'Edit Data & Berkas Siswa'}</h3>
                         <form onSubmit={modalType === 'add' ? handleAddStudent : handleEditStudent} style={{ display: 'grid', gap: '1rem' }}>
                             <div>
                                 <label style={{ display: 'block', marginBottom: '0.5rem' }}>Nama Lengkap</label>
@@ -468,6 +571,117 @@ Hormat kami, Panitia SPMB SMPIT Ibnu Sina Nunukan`;
                                 <label style={{ display: 'block', marginBottom: '0.5rem' }}>No WhatsApp</label>
                                 <input type="tel" className="input" required value={studentForm.phone} onChange={e => setStudentForm({ ...studentForm, phone: e.target.value })} />
                             </div>
+
+                            {modalType === 'edit' && (
+                                <>
+                                    <div>
+                                        <label style={{ display: 'block', marginBottom: '0.5rem' }}>Program</label>
+                                        <select
+                                            className="input"
+                                            value={studentForm.boarding_type}
+                                            onChange={e => setStudentForm({ ...studentForm, boarding_type: e.target.value })}
+                                        >
+                                            <option value="Fullday">Fullday</option>
+                                            <option value="Boarding">Boarding</option>
+                                        </select>
+                                    </div>
+
+                                    {/* Dynamic Form Fields */}
+                                    <div style={{ borderTop: '1px solid var(--border-color)', paddingTop: '1rem', marginTop: '0.5rem' }}>
+                                        <h4 style={{ marginBottom: '0.75rem' }}>Data Formulir Pendaftaran</h4>
+                                        <div style={{ display: 'grid', gap: '0.75rem' }}>
+                                            {(() => {
+                                                const hiddenKeys = ['initial_password', 'parent_phone'];
+                                                const configKeys = formConfigFields.map(f => f.field_name);
+                                                const extraKeys = Object.keys(editFormData).filter(k => !configKeys.includes(k) && !hiddenKeys.includes(k));
+                                                const allKeys = [
+                                                    ...formConfigFields.filter(f => !hiddenKeys.includes(f.field_name)),
+                                                    ...extraKeys.map(k => ({ field_name: k, field_label: k.replace(/_/g, ' '), field_type: 'text' }))
+                                                ];
+
+                                                return allKeys.map(field => (
+                                                    <div key={field.field_name}>
+                                                        <label style={{ display: 'block', marginBottom: '0.25rem', fontSize: '0.875rem', textTransform: 'capitalize' }}>
+                                                            {field.field_label}
+                                                        </label>
+                                                        {field.field_type === 'textarea' ? (
+                                                            <textarea
+                                                                className="input"
+                                                                rows={2}
+                                                                value={editFormData[field.field_name] || ''}
+                                                                onChange={e => setEditFormData({ ...editFormData, [field.field_name]: e.target.value })}
+                                                            />
+                                                        ) : (
+                                                            <input
+                                                                type={field.field_type === 'date' ? 'date' : 'text'}
+                                                                className="input"
+                                                                value={editFormData[field.field_name] || ''}
+                                                                onChange={e => setEditFormData({ ...editFormData, [field.field_name]: e.target.value })}
+                                                            />
+                                                        )}
+                                                    </div>
+                                                ));
+                                            })()}
+                                        </div>
+                                    </div>
+
+                                    {/* Documents & Payment Proof Replace */}
+                                    <div style={{ borderTop: '1px solid var(--border-color)', paddingTop: '1rem', marginTop: '0.5rem' }}>
+                                        <h4 style={{ marginBottom: '0.75rem' }}>Ubah / Upload Berkas Siswa</h4>
+                                        <div style={{ display: 'grid', gap: '0.75rem' }}>
+                                            {(() => {
+                                                const baseDocs = ['kk', 'akta', 'ijazah', 'foto'];
+                                                const existingTypes = (selectedStudent?.documents || []).map(d => d.document_type);
+                                                const allDocTypes = Array.from(new Set([...baseDocs, ...existingTypes]));
+                                                return allDocTypes.map(docType => {
+                                                    const hasDoc = existingTypes.includes(docType);
+                                                    const isUploading = uploadingDocType === docType;
+                                                    return (
+                                                        <div key={docType} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.5rem 0.75rem', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-md)', gap: '0.5rem', flexWrap: 'wrap' }}>
+                                                            <div>
+                                                                <span style={{ textTransform: 'uppercase', fontWeight: 600, fontSize: '0.875rem' }}>{docType}</span>
+                                                                <span style={{ marginLeft: '0.5rem', fontSize: '0.75rem', color: hasDoc ? 'var(--success)' : 'var(--text-secondary)' }}>
+                                                                    {hasDoc ? '• Sudah diupload' : '• Belum ada'}
+                                                                </span>
+                                                            </div>
+                                                            <label className="btn btn-outline" style={{ padding: '0.35rem 0.75rem', fontSize: '0.8rem', cursor: 'pointer' }}>
+                                                                {isUploading ? 'Mengupload...' : (hasDoc ? 'Ganti File' : 'Upload File')}
+                                                                <input
+                                                                    type="file"
+                                                                    accept="image/*,application/pdf"
+                                                                    style={{ display: 'none' }}
+                                                                    disabled={!!uploadingDocType}
+                                                                    onChange={e => e.target.files?.[0] && handleAdminUploadDoc(docType, e.target.files[0])}
+                                                                />
+                                                            </label>
+                                                        </div>
+                                                    );
+                                                });
+                                            })()}
+
+                                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.5rem 0.75rem', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-md)', gap: '0.5rem', flexWrap: 'wrap', backgroundColor: '#f8fafc' }}>
+                                                <div>
+                                                    <span style={{ fontWeight: 600, fontSize: '0.875rem' }}>BUKTI PEMBAYARAN</span>
+                                                    <span style={{ marginLeft: '0.5rem', fontSize: '0.75rem', color: selectedStudent?.payment_proof_url ? 'var(--success)' : 'var(--text-secondary)' }}>
+                                                        {selectedStudent?.payment_proof_url ? '• Sudah diupload' : '• Belum ada'}
+                                                    </span>
+                                                </div>
+                                                <label className="btn btn-outline" style={{ padding: '0.35rem 0.75rem', fontSize: '0.8rem', cursor: 'pointer' }}>
+                                                    {uploadingDocType === 'payment_proof' ? 'Mengupload...' : (selectedStudent?.payment_proof_url ? 'Ganti Bukti' : 'Upload Bukti')}
+                                                    <input
+                                                        type="file"
+                                                        accept="image/*"
+                                                        style={{ display: 'none' }}
+                                                        disabled={!!uploadingDocType}
+                                                        onChange={e => e.target.files?.[0] && handleAdminUploadPayment(e.target.files[0])}
+                                                    />
+                                                </label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </>
+                            )}
+
                             {modalType === 'add' && (
                                 <div>
                                     <label style={{ display: 'block', marginBottom: '0.5rem' }}>Password (Default: 123456)</label>
