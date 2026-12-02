@@ -18,7 +18,8 @@ export default function SystemSettings() {
     const fetchData = async () => {
         try {
             // Fetch Dates & Bank Info
-            const { data: settings } = await supabase.from('school_settings').select('id, registration_start_date, registration_end_date, announcement_date, bank_name, bank_account_number, bank_account_holder, registration_fee, fullday_description, boarding_description, online_description, offline_description, offline_message, header_bg_color, header_text_color, header_font_family, header_font_size, header_blur, header_font_weight, header_letter_spacing, header_bg_opacity, google_maps_url, offline_images, smart_doc_label, smart_doc_description, allow_fullday_ikhwan, allow_fullday_akhwat, allow_boarding_ikhwan, allow_boarding_akhwat, hide_program_in_dashboard, wa_template_akun, wa_template_konfirmasi').maybeSingle();
+            const { data: settings, error: settingsError } = await supabase.from('school_settings').select('*').maybeSingle();
+            if (settingsError) console.error('Error fetching settings:', settingsError);
             if (settings) {
                 // Format dates for input type="datetime-local"
                 const format = (d) => d ? new Date(d).toISOString().slice(0, 16) : '';
@@ -51,6 +52,10 @@ export default function SystemSettings() {
     };
 
     const saveDates = async () => {
+        if (!dates.id) {
+            toast.error('Data pengaturan sekolah belum dimuat. Silakan refresh halaman.');
+            return;
+        }
         setSavingDates(true);
         try {
             const { error } = await supabase

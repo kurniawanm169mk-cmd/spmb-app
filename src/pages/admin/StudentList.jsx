@@ -28,7 +28,7 @@ export default function StudentList() {
 
     const fetchWaTemplates = async () => {
         try {
-            const { data } = await supabase.from('school_settings').select('wa_template_akun, wa_template_konfirmasi').maybeSingle();
+            const { data } = await supabase.from('school_settings').select('*').maybeSingle();
             if (data) {
                 setWaTemplates({
                     akun: data.wa_template_akun || '',
