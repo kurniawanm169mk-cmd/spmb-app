@@ -1,8 +1,8 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Routes, Route, Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { supabase } from '../../lib/supabase';
-import { LayoutDashboard, Users, Settings, LogOut, Palette, Type, Image, ListOrdered, FileText } from 'lucide-react';
+import { LayoutDashboard, Users, Settings, LogOut, Palette, Type, Image, ListOrdered, FileText, Menu, X } from 'lucide-react';
 import SchoolProfile from './SchoolProfile';
 import StudentList from './StudentList';
 import SystemSettings from './SystemSettings';
@@ -16,6 +16,7 @@ export default function AdminDashboard() {
     const { logout } = useAuth();
     const navigate = useNavigate();
     const location = useLocation();
+    const [sidebarOpen, setSidebarOpen] = useState(false);
 
     const handleLogout = async () => {
         await logout();
@@ -35,22 +36,43 @@ export default function AdminDashboard() {
     ];
 
     return (
-        <div style={{ display: 'flex', minHeight: '100vh', backgroundColor: '#f1f5f9' }}>
+        <div className="admin-layout">
+            {/* Mobile Top Header */}
+            <header className="admin-mobile-header">
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                    <button
+                        onClick={() => setSidebarOpen(!sidebarOpen)}
+                        aria-label="Toggle Menu"
+                        style={{ background: 'none', border: 'none', padding: '0.25rem', color: 'var(--text-primary)', display: 'flex', alignItems: 'center' }}
+                    >
+                        {sidebarOpen ? <X size={24} /> : <Menu size={24} />}
+                    </button>
+                    <span style={{ fontWeight: 'bold', color: 'var(--primary-color)', fontSize: '1.1rem' }}>Admin Panel</span>
+                </div>
+                <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>SMPIT Ibnu Sina</span>
+            </header>
+
+            {/* Backdrop Overlay for Mobile */}
+            <div className={`admin-overlay ${sidebarOpen ? 'open' : ''}`} onClick={() => setSidebarOpen(false)} />
+
             {/* Sidebar */}
-            <aside style={{ width: '250px', backgroundColor: 'white', borderRight: '1px solid var(--border-color)', display: 'flex', flexDirection: 'column' }}>
-                <div style={{ padding: '1.5rem', borderBottom: '1px solid var(--border-color)' }}>
-                    <h2 style={{ color: 'var(--primary-color)', fontSize: '1.25rem', fontWeight: 'bold' }}>Admin Panel</h2>
-                    <p style={{ fontSize: '0.875rem', color: 'var(--text-secondary)' }}>SMPIT Ibnu Sina</p>
+            <aside className={`admin-sidebar ${sidebarOpen ? 'open' : ''}`}>
+                <div style={{ padding: '1.5rem', borderBottom: '1px solid var(--border-color)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <div>
+                        <h2 style={{ color: 'var(--primary-color)', fontSize: '1.25rem', fontWeight: 'bold' }}>Admin Panel</h2>
+                        <p style={{ fontSize: '0.875rem', color: 'var(--text-secondary)' }}>SMPIT Ibnu Sina</p>
+                    </div>
                 </div>
 
-                <nav style={{ flex: 1, padding: '1rem' }}>
-                    <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                <nav style={{ flex: 1, padding: '1rem', overflowY: 'auto' }}>
+                    <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '0.5rem', padding: 0, margin: 0 }}>
                         {menuItems.map((item) => {
                             const isActive = location.pathname === item.path || (item.path !== '/admin' && location.pathname.startsWith(item.path));
                             return (
                                 <li key={item.path}>
                                     <Link
                                         to={item.path}
+                                        onClick={() => setSidebarOpen(false)}
                                         style={{
                                             display: 'flex',
                                             alignItems: 'center',
@@ -96,7 +118,7 @@ export default function AdminDashboard() {
             </aside>
 
             {/* Main Content */}
-            <main style={{ flex: 1, padding: '2rem', overflowY: 'auto' }}>
+            <main className="admin-main">
                 <Routes>
                     <Route path="/" element={<DashboardOverview />} />
                     <Route path="/students" element={<StudentList />} />

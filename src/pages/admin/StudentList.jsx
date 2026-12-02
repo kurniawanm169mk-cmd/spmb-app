@@ -292,9 +292,9 @@ export default function StudentList() {
 
     return (
         <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
-                <h1>Data Pendaftar</h1>
-                <div style={{ display: 'flex', gap: '1rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '1rem' }}>
+                <h1 style={{ margin: 0 }}>Data Pendaftar</h1>
+                <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
                     <button onClick={openAddModal} className="btn btn-primary">
                         <UserPlus size={18} /> Tambah Siswa
                     </button>
