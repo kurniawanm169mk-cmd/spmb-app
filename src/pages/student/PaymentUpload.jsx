@@ -1,11 +1,46 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
-import { Upload, Check } from 'lucide-react';
+import { Upload, Check, Image as ImageIcon } from 'lucide-react';
 import { toast } from 'sonner';
 
 export default function PaymentUpload({ registration, settings, onUpdate }) {
     const [file, setFile] = useState(null);
+    const [localPreview, setLocalPreview] = useState(null);
+    const [uploadedUrl, setUploadedUrl] = useState(null);
     const [uploading, setUploading] = useState(false);
+
+    useEffect(() => {
+        if (!file) {
+            setLocalPreview(null);
+            return;
+        }
+        const objectUrl = URL.createObjectURL(file);
+        setLocalPreview(objectUrl);
+        return () => URL.revokeObjectURL(objectUrl);
+    }, [file]);
+
+    useEffect(() => {
+        const fetchUploadedProof = async () => {
+            if (!registration?.payment_proof_url) {
+                setUploadedUrl(null);
+                return;
+            }
+            const { data: dataPrivate } = await supabase.storage
+                .from('private-docs')
+                .createSignedUrl(registration.payment_proof_url, 3600);
+            if (dataPrivate?.signedUrl) {
+                setUploadedUrl(dataPrivate.signedUrl);
+                return;
+            }
+            const { data: dataLegacy } = await supabase.storage
+                .from('payment_proofs')
+                .createSignedUrl(registration.payment_proof_url, 3600);
+            if (dataLegacy?.signedUrl) {
+                setUploadedUrl(dataLegacy.signedUrl);
+            }
+        };
+        fetchUploadedProof();
+    }, [registration?.payment_proof_url]);
 
     // Format currency
     const formatCurrency = (amount) => {
@@ -99,10 +134,24 @@ export default function PaymentUpload({ registration, settings, onUpdate }) {
                 <label htmlFor="payment-upload" style={{ cursor: 'pointer', display: 'block' }}>
                     <Upload size={32} style={{ color: 'var(--primary-color)', marginBottom: '0.5rem' }} />
                     <p style={{ fontWeight: 500 }}>
-                        {file ? file.name : 'Klik untuk memilih file'}
+                        {file ? file.name : (uploadedUrl ? 'Klik untuk mengganti file bukti pembayaran' : 'Klik untuk memilih file')}
                     </p>
                     <p style={{ fontSize: '0.875rem', color: 'var(--text-secondary)' }}>JPG, PNG (Max 2MB)</p>
                 </label>
+
+                {(localPreview || uploadedUrl) && (
+                    <div style={{ marginTop: '1.25rem', paddingTop: '1.25rem', borderTop: '1px solid var(--border-color)' }}>
+                        <p style={{ fontSize: '0.875rem', fontWeight: 600, marginBottom: '0.75rem', color: localPreview ? 'var(--primary-color)' : 'var(--success)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem' }}>
+                            <ImageIcon size={16} />
+                            {localPreview ? 'Preview File yang Akan Dikirim:' : 'Bukti Pembayaran Sudah Terupload:'}
+                        </p>
+                        <img
+                            src={localPreview || uploadedUrl}
+                            alt="Preview Bukti Pembayaran"
+                            style={{ maxWidth: '100%', maxHeight: '300px', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)', objectFit: 'contain', margin: '0 auto', display: 'block' }}
+                        />
+                    </div>
+                )}
             </div>
 
             <button
