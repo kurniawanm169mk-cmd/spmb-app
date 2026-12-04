@@ -13,6 +13,7 @@ export default function RegisterPage() {
     const [phone, setPhone] = useState('');
     const [boardingType, setBoardingType] = useState('Fullday');
     const [paymentFile, setPaymentFile] = useState(null);
+    const [docFile, setDocFile] = useState(null);
 
     const [schoolSettings, setSchoolSettings] = useState(null);
     const [formFields, setFormFields] = useState([]);
@@ -124,7 +125,7 @@ export default function RegisterPage() {
             }
 
             // 3. Create Registration Record
-            const { error: regError } = await supabase.from('registrations').insert([{
+            const { data: insertedReg, error: regError } = await supabase.from('registrations').insert([{
                 user_id: user.id,
                 status: 'payment_submitted',
                 payment_proof_url: filePath,
@@ -135,9 +136,27 @@ export default function RegisterPage() {
                     parent_phone: phone,
                     initial_password: finalPassword
                 }
-            }]);
+            }]).select().single();
 
             if (regError) throw regError;
+
+            // 3b. Upload Supporting Document (Surat Keterangan Aktif / Kartu Pelajar) if provided
+            if (docFile && session && insertedReg?.id) {
+                const docExt = docFile.name.split('.').pop();
+                const docPath = `${user.id}/surat_aktif_${Date.now()}.${docExt}`;
+                const { error: docUploadErr } = await supabase.storage
+                    .from('private-docs')
+                    .upload(docPath, docFile, { upsert: true });
+
+                if (!docUploadErr) {
+                    await supabase.from('documents').insert([{
+                        registration_id: insertedReg.id,
+                        document_type: 'surat_aktif',
+                        file_url: docPath,
+                        uploaded_at: new Date().toISOString()
+                    }]);
+                }
+            }
 
             // 4. Send Email Notification (Fire and forget)
             sendRegistrationEmail({
@@ -373,6 +392,31 @@ Mohon dicek. Terima kasih.`;
                             </div>
                         </>
                     )}
+
+                    {/* Supporting Document Upload */}
+                    <div style={{ marginTop: '0.5rem' }}>
+                        <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 500 }}>
+                            {schoolSettings?.reg_doc_label || 'Surat Keterangan Aktif / Kartu Pelajar'}
+                        </label>
+                        <div style={{ border: '2px dashed var(--border-color)', borderRadius: 'var(--radius-md)', padding: '1rem', textAlign: 'center', cursor: 'pointer', backgroundColor: '#f8fafc' }}>
+                            <input
+                                type="file"
+                                accept={schoolSettings?.reg_doc_accept || 'image/*,.pdf'}
+                                onChange={(e) => setDocFile(e.target.files?.[0] || null)}
+                                style={{ display: 'none' }}
+                                id="reg-doc-upload"
+                            />
+                            <label htmlFor="reg-doc-upload" style={{ cursor: 'pointer', display: 'block' }}>
+                                <Upload size={22} style={{ color: 'var(--primary-color)', marginBottom: '0.25rem' }} />
+                                <p style={{ fontSize: '0.875rem', fontWeight: 500, margin: 0 }}>
+                                    {docFile ? docFile.name : 'Klik untuk unggah berkas'}
+                                </p>
+                                <p style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', margin: '0.25rem 0 0' }}>
+                                    Format: {schoolSettings?.reg_doc_accept === 'image/*' ? 'JPG, PNG' : schoolSettings?.reg_doc_accept === '.pdf' ? 'PDF' : 'JPG, PNG, PDF'}
+                                </p>
+                            </label>
+                        </div>
+                    </div>
 
                     <hr style={{ margin: '1rem 0', border: 'none', borderTop: '1px solid var(--border-color)' }} />
 

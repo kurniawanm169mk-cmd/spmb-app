@@ -94,7 +94,9 @@ export default function SystemSettings() {
                     allow_boarding_akhwat: dates.allow_boarding_akhwat,
                     hide_program_in_dashboard: dates.hide_program_in_dashboard,
                     wa_template_akun: dates.wa_template_akun,
-                    wa_template_konfirmasi: dates.wa_template_konfirmasi
+                    wa_template_konfirmasi: dates.wa_template_konfirmasi,
+                    reg_doc_label: dates.reg_doc_label,
+                    reg_doc_accept: dates.reg_doc_accept
                 })
                 .eq('id', dates.id);
 
@@ -713,6 +715,42 @@ export default function SystemSettings() {
                 <div style={{ marginTop: '1rem', display: 'flex', justifyContent: 'flex-end' }}>
                     <button onClick={saveDates} className="btn btn-primary" disabled={savingDates}>
                         <Save size={18} /> Simpan Template WA
+                    </button>
+                </div>
+            </div>
+
+            {/* Pengaturan Berkas Pendaftaran Awal */}
+            <div className="card" style={{ marginBottom: '2rem' }}>
+                <h3 style={{ marginBottom: '1rem' }}>📎 Berkas Unggahan di Formulir Pendaftaran</h3>
+                <div style={{ display: 'grid', gap: '1rem' }}>
+                    <div>
+                        <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 500 }}>Judul Berkas yang Diminta</label>
+                        <input
+                            type="text"
+                            name="reg_doc_label"
+                            className="input"
+                            value={dates.reg_doc_label ?? 'Surat Keterangan Aktif / Kartu Pelajar'}
+                            onChange={handleDateChange}
+                            placeholder="Contoh: Surat Keterangan Aktif / Kartu Pelajar"
+                        />
+                    </div>
+                    <div>
+                        <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 500 }}>Jenis File yang Diizinkan</label>
+                        <select
+                            name="reg_doc_accept"
+                            className="input"
+                            value={dates.reg_doc_accept || 'image/*,.pdf'}
+                            onChange={handleDateChange}
+                        >
+                            <option value="image/*,.pdf">Gambar & PDF (JPG, PNG, PDF)</option>
+                            <option value="image/*">Hanya Gambar (JPG, PNG)</option>
+                            <option value=".pdf">Hanya PDF (.pdf)</option>
+                        </select>
+                    </div>
+                </div>
+                <div style={{ marginTop: '1rem', display: 'flex', justifyContent: 'flex-end' }}>
+                    <button onClick={saveDates} className="btn btn-primary" disabled={savingDates}>
+                        <Save size={18} /> Simpan Pengaturan Berkas
                     </button>
                 </div>
             </div>
