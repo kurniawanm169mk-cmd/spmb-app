@@ -153,11 +153,14 @@ export default function LandingPage() {
                                 initial={{ opacity: 0, y: 20 }}
                                 animate={{ opacity: 1, y: 0 }}
                                 transition={{ delay: 0.6 }}
-                                style={{ marginTop: '2rem' }}
+                                style={{ marginTop: '2rem', display: 'flex', justifyContent: 'center', gap: '1rem', flexWrap: 'wrap' }}
                             >
                                 <a href="#info" className="btn btn-primary" style={{ padding: '1rem 2.5rem', fontSize: '1.125rem', textShadow: 'none' }}>
                                     Selengkapnya
                                 </a>
+                                <Link to="/register" className="btn" style={{ padding: '1rem 2.5rem', fontSize: '1.125rem', backgroundColor: 'white', color: 'var(--primary-color)', fontWeight: 600, boxShadow: 'var(--shadow-md)', textShadow: 'none' }}>
+                                    Daftar Sekarang
+                                </Link>
                             </motion.div>
                         </motion.div>
                     </div>

@@ -15,6 +15,8 @@ export default function RegisterPage() {
     const [paymentFile, setPaymentFile] = useState(null);
 
     const [schoolSettings, setSchoolSettings] = useState(null);
+    const [formFields, setFormFields] = useState([]);
+    const [dynamicFormData, setDynamicFormData] = useState({});
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(false);
     const [successData, setSuccessData] = useState(null); // Store data for success view
@@ -27,6 +29,9 @@ export default function RegisterPage() {
     }, []);
 
     const fetchSettings = async () => {
+        const { data: fields } = await supabase.from('form_config').select('*').order('order_index');
+        if (fields) setFormFields(fields);
+
         const { data } = await supabase.from('school_settings').select('*').maybeSingle();
         if (data) {
             setSchoolSettings(data);
@@ -126,6 +131,7 @@ export default function RegisterPage() {
                 payment_submitted_at: new Date(),
                 boarding_type: boardingType,
                 form_data: {
+                    ...dynamicFormData,
                     parent_phone: phone,
                     initial_password: finalPassword
                 }
@@ -329,6 +335,43 @@ Mohon dicek. Terima kasih.`;
                                 )}
                             </div>
                         </div>
+                    )}
+
+                    {formFields.filter(f => f.field_name !== 'parent_phone').length > 0 && (
+                        <>
+                            <hr style={{ margin: '1rem 0', border: 'none', borderTop: '1px solid var(--border-color)' }} />
+                            <div>
+                                <h3 style={{ fontSize: '1rem', fontWeight: 'bold', marginBottom: '0.75rem' }}>Biodata Calon Siswa</h3>
+                                <div style={{ display: 'grid', gap: '0.85rem' }}>
+                                    {formFields
+                                        .filter(f => f.field_name !== 'parent_phone')
+                                        .map((field) => (
+                                            <div key={field.id || field.field_name}>
+                                                <label style={{ display: 'block', marginBottom: '0.35rem', fontWeight: 500, fontSize: '0.9rem' }}>
+                                                    {field.field_label} {field.is_required && <span style={{ color: 'var(--error)' }}>*</span>}
+                                                </label>
+                                                {field.field_type === 'textarea' ? (
+                                                    <textarea
+                                                        className="input"
+                                                        rows={3}
+                                                        required={field.is_required}
+                                                        value={dynamicFormData[field.field_name] || ''}
+                                                        onChange={(e) => setDynamicFormData({ ...dynamicFormData, [field.field_name]: e.target.value })}
+                                                    />
+                                                ) : (
+                                                    <input
+                                                        type={field.field_type === 'date' ? 'date' : field.field_type === 'number' ? 'number' : 'text'}
+                                                        className="input"
+                                                        required={field.is_required}
+                                                        value={dynamicFormData[field.field_name] || ''}
+                                                        onChange={(e) => setDynamicFormData({ ...dynamicFormData, [field.field_name]: e.target.value })}
+                                                    />
+                                                )}
+                                            </div>
+                                        ))}
+                                </div>
+                            </div>
+                        </>
                     )}
 
                     <hr style={{ margin: '1rem 0', border: 'none', borderTop: '1px solid var(--border-color)' }} />
