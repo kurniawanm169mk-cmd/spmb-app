@@ -359,37 +359,45 @@ Mohon dicek. Terima kasih.`;
                     {formFields.filter(f => f.field_name !== 'parent_phone').length > 0 && (
                         <>
                             <hr style={{ margin: '1rem 0', border: 'none', borderTop: '1px solid var(--border-color)' }} />
-                            <div>
-                                <h3 style={{ fontSize: '1rem', fontWeight: 'bold', marginBottom: '0.75rem' }}>Biodata Calon Siswa</h3>
-                                <div style={{ display: 'grid', gap: '0.85rem' }}>
-                                    {formFields
-                                        .filter(f => f.field_name !== 'parent_phone')
-                                        .map((field) => (
-                                            <div key={field.id || field.field_name}>
-                                                <label style={{ display: 'block', marginBottom: '0.35rem', fontWeight: 500, fontSize: '0.9rem' }}>
-                                                    {field.field_label} {field.is_required && <span style={{ color: 'var(--error)' }}>*</span>}
-                                                </label>
-                                                {field.field_type === 'textarea' ? (
-                                                    <textarea
-                                                        className="input"
-                                                        rows={3}
-                                                        required={field.is_required}
-                                                        value={dynamicFormData[field.field_name] || ''}
-                                                        onChange={(e) => setDynamicFormData({ ...dynamicFormData, [field.field_name]: e.target.value })}
-                                                    />
-                                                ) : (
-                                                    <input
-                                                        type={field.field_type === 'date' ? 'date' : field.field_type === 'number' ? 'number' : 'text'}
-                                                        className="input"
-                                                        required={field.is_required}
-                                                        value={dynamicFormData[field.field_name] || ''}
-                                                        onChange={(e) => setDynamicFormData({ ...dynamicFormData, [field.field_name]: e.target.value })}
-                                                    />
-                                                )}
-                                            </div>
-                                        ))}
-                                </div>
-                            </div>
+                            {(() => {
+                                const visibleFields = formFields.filter(f => f.field_name !== 'parent_phone');
+                                const sections = Array.from(new Set(visibleFields.map(f => f.section || 'Data Siswa')));
+                                return sections.map((sectionName) => (
+                                    <div key={sectionName} style={{ marginBottom: '1.25rem', padding: '1rem', backgroundColor: '#f8fafc', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)' }}>
+                                        <h3 style={{ fontSize: '1rem', fontWeight: 'bold', marginBottom: '0.85rem', color: 'var(--primary-color)', borderBottom: '1px solid var(--border-color)', paddingBottom: '0.5rem' }}>
+                                            {sectionName}
+                                        </h3>
+                                        <div style={{ display: 'grid', gap: '0.85rem' }}>
+                                            {visibleFields
+                                                .filter(f => (f.section || 'Data Siswa') === sectionName)
+                                                .map((field) => (
+                                                    <div key={field.id || field.field_name}>
+                                                        <label style={{ display: 'block', marginBottom: '0.35rem', fontWeight: 500, fontSize: '0.9rem' }}>
+                                                            {field.field_label} {field.is_required && <span style={{ color: 'var(--error)' }}>*</span>}
+                                                        </label>
+                                                        {field.field_type === 'textarea' ? (
+                                                            <textarea
+                                                                className="input"
+                                                                rows={3}
+                                                                required={field.is_required}
+                                                                value={dynamicFormData[field.field_name] || ''}
+                                                                onChange={(e) => setDynamicFormData({ ...dynamicFormData, [field.field_name]: e.target.value })}
+                                                            />
+                                                        ) : (
+                                                            <input
+                                                                type={field.field_type === 'date' ? 'date' : field.field_type === 'number' ? 'number' : 'text'}
+                                                                className="input"
+                                                                required={field.is_required}
+                                                                value={dynamicFormData[field.field_name] || ''}
+                                                                onChange={(e) => setDynamicFormData({ ...dynamicFormData, [field.field_name]: e.target.value })}
+                                                            />
+                                                        )}
+                                                    </div>
+                                                ))}
+                                        </div>
+                                    </div>
+                                ));
+                            })()}
                         </>
                     )}
 
