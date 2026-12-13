@@ -118,6 +118,7 @@ export default function SystemSettings() {
             field_label: 'Field Baru',
             field_type: 'text',
             is_required: false,
+            section: 'Data Siswa',
             order_index: formFields.length
         }]);
     };
@@ -148,6 +149,7 @@ export default function SystemSettings() {
                 field_label: field.field_label,
                 field_type: field.field_type,
                 is_required: field.is_required,
+                section: field.section || 'Data Siswa',
                 order_index: index,
                 options: field.field_type === 'select' && typeof field.options === 'string' ? field.options.split(',') : field.options
             }));
@@ -810,18 +812,38 @@ export default function SystemSettings() {
                     {formFields.map((field, index) => (
                         <div key={field.id || index} style={{ display: 'flex', gap: '1rem', alignItems: 'flex-start', padding: '1rem', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-md)', backgroundColor: '#f8fafc' }}>
                             <div style={{ flex: 1, display: 'grid', gap: '0.5rem' }}>
-                                <div style={{ display: 'flex', gap: '1rem' }}>
-                                    <div style={{ flex: 1 }}>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.25rem' }}>
+                                    <span style={{
+                                        fontSize: '0.75rem',
+                                        fontWeight: 600,
+                                        padding: '0.2rem 0.6rem',
+                                        borderRadius: '9999px',
+                                        backgroundColor: field.section === 'Data Ayah Kandung' ? '#dbeafe' : field.section === 'Data Ibu Kandung' ? '#fce7f3' : '#dcfce7',
+                                        color: field.section === 'Data Ayah Kandung' ? '#1e40af' : field.section === 'Data Ibu Kandung' ? '#9d174d' : '#166534'
+                                    }}>
+                                        Kelompok: {field.section || 'Data Siswa'}
+                                    </span>
+                                </div>
+                                <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
+                                    <div style={{ flex: 1, minWidth: '180px' }}>
                                         <label style={{ fontSize: '0.75rem' }}>Label</label>
                                         <input type="text" value={field.field_label} onChange={(e) => updateField(index, 'field_label', e.target.value)} className="input" />
                                     </div>
-                                    <div style={{ flex: 1 }}>
+                                    <div style={{ flex: 1, minWidth: '180px' }}>
                                         <label style={{ fontSize: '0.75rem' }}>Variable Name (Unique)</label>
                                         <input type="text" value={field.field_name} onChange={(e) => updateField(index, 'field_name', e.target.value)} className="input" />
                                     </div>
                                 </div>
-                                <div style={{ display: 'flex', gap: '1rem' }}>
-                                    <div style={{ flex: 1 }}>
+                                <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
+                                    <div style={{ flex: 1, minWidth: '150px' }}>
+                                        <label style={{ fontSize: '0.75rem' }}>Kelompok Form</label>
+                                        <select value={field.section || 'Data Siswa'} onChange={(e) => updateField(index, 'section', e.target.value)} className="input">
+                                            <option value="Data Siswa">Data Siswa</option>
+                                            <option value="Data Ayah Kandung">Data Ayah Kandung</option>
+                                            <option value="Data Ibu Kandung">Data Ibu Kandung</option>
+                                        </select>
+                                    </div>
+                                    <div style={{ flex: 1, minWidth: '150px' }}>
                                         <label style={{ fontSize: '0.75rem' }}>Tipe Input</label>
                                         <select value={field.field_type} onChange={(e) => updateField(index, 'field_type', e.target.value)} className="input">
                                             <option value="text">Text</option>
