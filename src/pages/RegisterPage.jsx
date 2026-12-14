@@ -383,6 +383,28 @@ Mohon dicek. Terima kasih.`;
                                                                 value={dynamicFormData[field.field_name] || ''}
                                                                 onChange={(e) => setDynamicFormData({ ...dynamicFormData, [field.field_name]: e.target.value })}
                                                             />
+                                                        ) : field.field_type === 'select' ? (
+                                                            <select
+                                                                className="input"
+                                                                required={field.is_required}
+                                                                value={dynamicFormData[field.field_name] || ''}
+                                                                onChange={(e) => setDynamicFormData({ ...dynamicFormData, [field.field_name]: e.target.value })}
+                                                            >
+                                                                <option value="">-- Pilih --</option>
+                                                                {(Array.isArray(field.options)
+                                                                    ? field.options
+                                                                    : typeof field.options === 'string'
+                                                                        ? field.options.split(',')
+                                                                        : []
+                                                                ).map((opt) => {
+                                                                    const cleanOpt = String(opt).trim();
+                                                                    return (
+                                                                        <option key={cleanOpt} value={cleanOpt}>
+                                                                            {cleanOpt}
+                                                                        </option>
+                                                                    );
+                                                                })}
+                                                            </select>
                                                         ) : (
                                                             <input
                                                                 type={field.field_type === 'date' ? 'date' : field.field_type === 'number' ? 'number' : 'text'}
