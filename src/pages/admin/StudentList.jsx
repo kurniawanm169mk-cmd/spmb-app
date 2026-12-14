@@ -55,18 +55,30 @@ export default function StudentList() {
 
     const fetchStudents = async () => {
         try {
-            // Join registrations with profiles and documents
-            const { data, error } = await supabase
-                .from('registrations')
-                .select(`
-              *,
-              profiles:user_id (email, full_name),
-              documents (*)
-            `)
-                .order('created_at', { ascending: false });
+            const [regRes, profRes, docRes] = await Promise.all([
+                supabase.from('registrations').select('*').order('created_at', { ascending: false }),
+                supabase.from('profiles').select('id, email, full_name, phone'),
+                supabase.from('documents').select('*')
+            ]);
 
-            if (error) throw error;
-            setStudents(data);
+            if (regRes.error) throw regRes.error;
+
+            const profileMap = {};
+            (profRes.data || []).forEach(p => { profileMap[p.id] = p; });
+
+            const docMap = {};
+            (docRes.data || []).forEach(d => {
+                if (!docMap[d.registration_id]) docMap[d.registration_id] = [];
+                docMap[d.registration_id].push(d);
+            });
+
+            const merged = (regRes.data || []).map(reg => ({
+                ...reg,
+                profiles: profileMap[reg.user_id] || null,
+                documents: docMap[reg.id] || []
+            }));
+
+            setStudents(merged);
         } catch (err) {
             console.error('Error fetching students:', err);
         } finally {
