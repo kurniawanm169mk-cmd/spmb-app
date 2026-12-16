@@ -161,6 +161,9 @@ export default function LandingPage() {
                                 <Link to="/register" className="btn" style={{ padding: '1rem 2.5rem', fontSize: '1.125rem', backgroundColor: 'white', color: 'var(--primary-color)', fontWeight: 600, boxShadow: 'var(--shadow-md)', textShadow: 'none' }}>
                                     Daftar Sekarang
                                 </Link>
+                                <Link to="/login" className="btn" style={{ padding: '1rem 2rem', fontSize: '1.125rem', backgroundColor: 'rgba(255,255,255,0.18)', color: 'white', border: '2px solid white', fontWeight: 600, textShadow: 'none', backdropFilter: 'blur(4px)' }}>
+                                    Login Siswa
+                                </Link>
                             </motion.div>
                         </motion.div>
                     </div>

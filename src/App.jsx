@@ -12,13 +12,13 @@ import AdminDashboard from './pages/admin/AdminDashboard';
 const ProtectedRoute = ({ children, role }) => {
     const { user, profile, loading } = useAuth();
 
-    if (loading) return <div>Loading...</div>;
+    if (loading) return <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>Memuat...</div>;
     if (!user) return <Navigate to="/login" />;
 
-    // Wait for profile to load if user is logged in
-    if (!profile) return <div>Loading Profile...</div>;
-
-    if (role === 'admin' && profile?.role !== 'admin') return <Navigate to="/" />;
+    if (role === 'admin') {
+        if (!profile) return <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>Memuat Profil...</div>;
+        if (profile?.role !== 'admin') return <Navigate to="/" />;
+    }
     if (role === 'student' && profile?.role === 'admin') return <Navigate to="/admin" />;
 
     return children;
