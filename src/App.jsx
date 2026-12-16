@@ -18,7 +18,8 @@ const ProtectedRoute = ({ children, role }) => {
     // Wait for profile to load if user is logged in
     if (!profile) return <div>Loading Profile...</div>;
 
-    if (role && profile?.role !== role) return <Navigate to="/" />;
+    if (role === 'admin' && profile?.role !== 'admin') return <Navigate to="/" />;
+    if (role === 'student' && profile?.role === 'admin') return <Navigate to="/admin" />;
 
     return children;
 };
