@@ -71,12 +71,15 @@ export async function generateStudentPDF(student) {
     };
 
     // A. DATA SISWA
+    const ttlSiswa = fd.ttl_siswa || fd.tempat_tanggal_lahir || (fd.birth_place && fd.birth_date ? `${fd.birth_place}, ${fd.birth_date}` : fd.birth_place || fd.birth_date) || '-';
+    const jenisKelamin = fd.jenis_kelamin || fd.gender || fd.jk || '-';
+
     const dataSiswa = [
-        ['Nama Lengkap', ':', fd.nama_siswa || student.profiles?.full_name || '-'],
-        ['Tempat, Tanggal Lahir', ':', fd.ttl_siswa || '-'],
-        ['Jenis Kelamin', ':', fd.jenis_kelamin || '-'],
+        ['Nama Lengkap', ':', fd.nama_siswa || fd.full_name || student.profiles?.full_name || '-'],
+        ['Tempat, Tanggal Lahir', ':', ttlSiswa],
+        ['Jenis Kelamin', ':', jenisKelamin],
         ['NISN', ':', fd.nisn || '-'],
-        ['Alamat Lengkap', ':', fd.alamat_siswa || fd.address || '-'],
+        ['Alamat Lengkap', ':', fd.alamat_siswa || fd.address || fd.alamat || '-'],
         ['Email', ':', fd.email_siswa || student.profiles?.email || '-'],
         ['NIK', ':', fd.nik_siswa || '-'],
         ['No. Kartu Keluarga (KK)', ':', fd.no_kk || '-'],
@@ -100,8 +103,8 @@ export async function generateStudentPDF(student) {
 
     // B. DATA AYAH KANDUNG
     const dataAyah = [
-        ['Nama Ayah Kandung', ':', fd.nama_ayah || '-'],
-        ['Tempat, Tanggal Lahir', ':', fd.ttl_ayah || '-'],
+        ['Nama Ayah Kandung', ':', fd.nama_ayah || fd.father_name || '-'],
+        ['Tempat, Tanggal Lahir', ':', fd.ttl_ayah || fd.tempat_tanggal_lahir_ayah || '-'],
         ['Pekerjaan', ':', fd.pekerjaan_ayah || '-'],
         ['Penghasilan per Bulan', ':', fd.penghasilan_ayah || '-'],
         ['No. HP / WhatsApp Ayah', ':', fd.hp_ayah || fd.parent_phone || '-'],
@@ -119,8 +122,8 @@ export async function generateStudentPDF(student) {
 
     // C. DATA IBU KANDUNG
     const dataIbu = [
-        ['Nama Ibu Kandung', ':', fd.nama_ibu || '-'],
-        ['Tempat, Tanggal Lahir', ':', fd.ttl_ibu || '-'],
+        ['Nama Ibu Kandung', ':', fd.nama_ibu || fd.mother_name || '-'],
+        ['Tempat, Tanggal Lahir', ':', fd.ttl_ibu || fd.tempat_tanggal_lahir_ibu || '-'],
         ['Pekerjaan', ':', fd.pekerjaan_ibu || '-'],
         ['Penghasilan per Bulan', ':', fd.penghasilan_ibu || '-'],
         ['No. HP / WhatsApp Ibu', ':', fd.hp_ibu || '-'],
