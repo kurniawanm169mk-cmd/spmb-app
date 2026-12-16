@@ -55,14 +55,19 @@ export default function StudentDashboard() {
         try {
             const { data, error } = await supabase
                 .from('registrations')
-                .select('*, profiles:user_id (full_name, email)')
+                .select('*')
                 .eq('user_id', user.id)
-                .single();
+                .order('created_at', { ascending: false })
+                .limit(1)
+                .maybeSingle();
 
-            if (error && error.code !== 'PGRST116') { // PGRST116 is "No rows found"
+            if (error) {
                 console.error('Error fetching registration:', error);
-            } else {
-                setRegistration(data);
+            } else if (data) {
+                setRegistration({
+                    ...data,
+                    profiles: profile || { full_name: user.user_metadata?.full_name, email: user.email }
+                });
                 if (data.registration_method) setMethod(data.registration_method);
             }
         } catch (err) {
