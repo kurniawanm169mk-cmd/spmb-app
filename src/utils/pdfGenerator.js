@@ -21,56 +21,129 @@ export async function generateStudentPDF(student) {
     // 1. Create Base PDF (Form Data)
     const doc = new jsPDF();
     const pageWidth = doc.internal.pageSize.getWidth();
+    const fd = student.form_data || {};
 
-    // Header
-    doc.setFontSize(18);
-    doc.text('Kartu Pendaftaran & Berkas', pageWidth / 2, 20, { align: 'center' });
+    // Kop Surat Resmi
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(13);
+    doc.setTextColor(15, 23, 42);
+    doc.text('YAYASAN IBNU SINA KABUPATEN NUNUKAN', pageWidth / 2, 15, { align: 'center' });
 
     doc.setFontSize(12);
-    doc.text(`${student.profiles?.full_name} `, pageWidth / 2, 30, { align: 'center' });
-    doc.text(`ID: ${student.user_id} `, pageWidth / 2, 36, { align: 'center' });
+    doc.text('Sekolah Menengah Pertama Islam Terpadu Ibnu Sina Nunukan', pageWidth / 2, 21, { align: 'center' });
 
-    // Table: Registration Details
-    const tableBody = [
-        ['Nama Lengkap', student.profiles?.full_name],
-        ['Email', student.profiles?.email],
-        ['Status', student.status],
-        ['Program', student.boarding_type || '-'],
-        ['Metode Daftar', student.registration_method || 'Online'],
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8.5);
+    doc.text('Jl. Pattimura RT 02 RW 01 Selisun, Nunukan Selatan, Kabupaten Nunukan.', pageWidth / 2, 26, { align: 'center' });
+
+    doc.setTextColor(29, 78, 216);
+    doc.text('E-mail : smpitibnusinanunukan@gmail.com', pageWidth / 2, 30.5, { align: 'center' });
+
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(15, 23, 42);
+    doc.text('Terakreditasi B', pageWidth / 2, 35, { align: 'center' });
+
+    doc.setFontSize(8.5);
+    doc.text('NSS : 20.2.16.08.04.009', 14, 40);
+    doc.text('NPSN : 69725854', pageWidth - 14, 40, { align: 'right' });
+
+    doc.setDrawColor(100, 116, 139);
+    doc.setLineWidth(0.6);
+    doc.line(14, 42.5, pageWidth - 14, 42.5);
+
+    // Judul Formulir
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(11);
+    doc.setTextColor(27, 54, 93);
+    doc.text('FORMULIR BIODATA PESERTA DIDIK BARU', pageWidth / 2, 50, { align: 'center' });
+
+    const tableTheme = {
+        theme: 'grid',
+        headStyles: { fillColor: [27, 54, 93], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 8.5, halign: 'left' },
+        bodyStyles: { fontSize: 8.5, textColor: [30, 41, 59], cellPadding: 2.2 },
+        alternateRowStyles: { fillColor: [248, 250, 252] },
+        columnStyles: {
+            0: { cellWidth: 62 },
+            1: { cellWidth: 6, halign: 'center' },
+            2: { cellWidth: 'auto' }
+        },
+        margin: { left: 14, right: 14 }
+    };
+
+    // A. DATA SISWA
+    const dataSiswa = [
+        ['Nama Lengkap', ':', fd.nama_siswa || student.profiles?.full_name || '-'],
+        ['Tempat, Tanggal Lahir', ':', fd.ttl_siswa || '-'],
+        ['Jenis Kelamin', ':', fd.jenis_kelamin || '-'],
+        ['NISN', ':', fd.nisn || '-'],
+        ['Alamat Lengkap', ':', fd.alamat_siswa || fd.address || '-'],
+        ['Email', ':', fd.email_siswa || student.profiles?.email || '-'],
+        ['NIK', ':', fd.nik_siswa || '-'],
+        ['No. Kartu Keluarga (KK)', ':', fd.no_kk || '-'],
+        ['Anak ke-', ':', fd.anak_ke ? `${fd.anak_ke}` : '-'],
+        ['Berat Badan', ':', fd.berat_badan ? `${fd.berat_badan} kg` : '-'],
+        ['Tinggi Badan', ':', fd.tinggi_badan ? `${fd.tinggi_badan} cm` : '-'],
+        ['Lingkar Kepala', ':', fd.lingkar_kepala ? `${fd.lingkar_kepala} cm` : '-'],
+        ['Jarak Rumah ke Sekolah', ':', fd.jarak_sekolah ? `${fd.jarak_sekolah} km` : '-'],
+        ['Berkebutuhan Khusus', ':', fd.berkebutuhan_khusus || '-'],
+        ['Kategori Keluarga Mampu', ':', fd.keluarga_mampu || '-'],
+        ['Terima KIP/PIP/KPS/PKH/Bansos', ':', fd.bantuan_sosial || '-'],
+        ['Program / Jalur', ':', `${student.boarding_type || 'Fullday'} (${student.registration_method || 'Online'})`]
     ];
 
-    // Add all form_data fields dynamically
-    if (student.form_data) {
-        Object.entries(student.form_data).forEach(([key, value]) => {
-            // Skip fields we already showed or internal fields
-            if (['initial_password', 'confirm_password'].includes(key)) return;
+    autoTable(doc, {
+        ...tableTheme,
+        startY: 55,
+        head: [['A. DATA SISWA', '', '']],
+        body: dataSiswa
+    });
 
-            // Format Key: parent_name -> Parent Name
-            const formattedKey = key.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
-            tableBody.push([formattedKey, value || '-']);
-        });
-    }
+    // B. DATA AYAH KANDUNG
+    const dataAyah = [
+        ['Nama Ayah Kandung', ':', fd.nama_ayah || '-'],
+        ['Tempat, Tanggal Lahir', ':', fd.ttl_ayah || '-'],
+        ['Pekerjaan', ':', fd.pekerjaan_ayah || '-'],
+        ['Penghasilan per Bulan', ':', fd.penghasilan_ayah || '-'],
+        ['No. HP / WhatsApp Ayah', ':', fd.hp_ayah || fd.parent_phone || '-'],
+        ['NIK Ayah', ':', fd.nik_ayah || '-'],
+        ['Email Ayah', ':', fd.email_ayah || '-'],
+        ['Pendidikan Terakhir', ':', fd.pendidikan_ayah || '-']
+    ];
 
     autoTable(doc, {
-        startY: 45,
-        head: [['Data', 'Keterangan']],
-        body: tableBody,
-        theme: 'grid',
-        headStyles: { fillColor: [22, 163, 74] }, // Green-600
-        columnStyles: {
-            0: { cellWidth: 60, fontStyle: 'bold' },
-            1: { cellWidth: 'auto' }
-        }
+        ...tableTheme,
+        startY: doc.lastAutoTable.finalY + 6,
+        head: [['B. DATA AYAH KANDUNG', '', '']],
+        body: dataAyah
+    });
+
+    // C. DATA IBU KANDUNG
+    const dataIbu = [
+        ['Nama Ibu Kandung', ':', fd.nama_ibu || '-'],
+        ['Tempat, Tanggal Lahir', ':', fd.ttl_ibu || '-'],
+        ['Pekerjaan', ':', fd.pekerjaan_ibu || '-'],
+        ['Penghasilan per Bulan', ':', fd.penghasilan_ibu || '-'],
+        ['No. HP / WhatsApp Ibu', ':', fd.hp_ibu || '-'],
+        ['NIK Ibu', ':', fd.nik_ibu || '-'],
+        ['Email Ibu', ':', fd.email_ibu || '-'],
+        ['Pendidikan Terakhir', ':', fd.pendidikan_ibu || '-']
+    ];
+
+    autoTable(doc, {
+        ...tableTheme,
+        startY: doc.lastAutoTable.finalY + 6,
+        head: [['C. DATA IBU KANDUNG', '', '']],
+        body: dataIbu
     });
 
     // 2. Prepare for Merging
     const pdfDoc = await PDFDocument.create();
 
-    // Copy the JS PDF page (Form Data)
+    // Copy all JS PDF pages (Form Data)
     const formPdfBytes = doc.output('arraybuffer');
     const formPdf = await PDFDocument.load(formPdfBytes);
-    const [formPage] = await pdfDoc.copyPages(formPdf, [0]);
-    pdfDoc.addPage(formPage);
+    const copiedPages = await pdfDoc.copyPages(formPdf, formPdf.getPageIndices());
+    copiedPages.forEach((p) => pdfDoc.addPage(p));
 
     // 3. Process Payment Proof
     if (student.payment_proof_url) {
